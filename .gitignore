@@ -19,3 +19,4 @@ cmake-build-*/
 *.dylib
 *.dll
 *.exe
+compile_commands.json
