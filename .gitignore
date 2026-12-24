@@ -1,0 +1,21 @@
+# Python Virtual Environment
+.venv/
+venv/
+*/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# C Build & Compile
+build/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
