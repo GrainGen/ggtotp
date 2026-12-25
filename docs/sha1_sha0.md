@@ -50,3 +50,30 @@ The five working variables are added back to their initial values and concatenat
 ## Safety instructions
 
 SHA-1 has been shown to be susceptible to collision attacks(such as the SHAttered attacks) and is no longer recommended for security-sensitive scenarios. NIST has deprecated it from uses such as digital signatures and recommends migrating to SHA-256 or SHA-3
+
+# SHA-0
+
+SHA-0 is the predecessor of SHA-1, released by NIST in 1993(FIPS PUB 180), and was replaced by SHA-1 in 1995. It's almost identical to SHA-1, except for one thing.
+
+The only difference between SHA-0 and SHA-1 is:
+
+In the step of expandnig 16 numbers into 80 numbers:
+
+- SHA-0: Direct XOR, no circular left shift
+
+```txt
+W[t] = W[t-3] ⊕ W[t-8] ⊕ W[t-14] ⊕ W[t-16]
+```
+
+- SHA-1: After XOR, then rotate left by 1 bit
+
+```txt
+W[t] = ROTL1(W[t-3] ⊕ W[t-8] ⊕ W[t-14] ⊕ W[t-16])
+```
+
+There is just one more `ROTL1`, everything else is the same: the same 5 initial values, the same 80 rounds, the same 4-segment recipe, the same 20-byte output.
+
+NIST did not publicly explain why, but later research found that: Without that circular left shift, SHA-0 is significantly less secure, and there are collision attacks that are mush easier than expected.
+
+SHA-0 is completely unsafe. In 2004, Wang Xiaoyun and others preposed a SHA-0 collision attack, and later the attack cost continued to decrease.\
+SHA-0 should not be used in practice, it is just a transitional version in the history cryptography.
