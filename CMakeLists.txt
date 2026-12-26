@@ -7,11 +7,23 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(ggtotp
+add_library(ggtotp_crypto STATIC
     src/sha1.c
 )
 
-target_include_directories(ggtotp
-    PRIVATE
+target_include_directories(ggtotp_crypto
+    PUBLIC
         ${PROJECT_SOURCE_DIR}/include
 )
+
+add_executable(ggtotp
+    src/main.c
+)
+
+target_link_libraries(ggtotp
+    PRIVATE
+        ggtotp_crypto
+)
+
+enable_testing()
+add_subdirectory(tests)
