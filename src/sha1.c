@@ -67,12 +67,30 @@ void sha1_update(sha1_ctx *ctx, const uint8_t *data, size_t len) {
     }
 }
 
-// TODO
 void sha1_final(sha1_ctx *ctx, uint8_t digest[SHA1_DIGEST_SIZE]) {
+    uint64_t bits = ctx->len * 8;
 
+    uint8_t pad = 0x80;
+    sha1_update(ctx, &pad, 1);
+    uint8_t zero = 0;
+    while (ctx->buflen != 56) sha1_update(ctx, &zero, 1);
+
+    uint8_t lenbe[8];
+    for (int i = 0; i < 8; ++i) lenbe[i] = (uint8_t)(bits >> (56 - i * 8));
+
+    sha1_update(ctx, lenbe, 8);
+
+    for (int i = 0; i < 5; ++i) {
+        digest[i * 4] = (uint8_t)(ctx->h[i] >> 24);
+        digest[i * 4 + 1] = (uint8_t)(ctx->h[i] >> 16);
+        digest[i * 4 + 2] = (uint8_t)(ctx->h[i] >> 8);
+        digest[i * 4 + 3] = (uint8_t)(ctx->h[i]);
+    }
 }
 
-// TODO
 void sha1(const uint8_t *data, size_t len, uint8_t digest[SHA1_DIGEST_SIZE]) {
-
+    sha1_ctx ctx;
+    sha1_init(&ctx);
+    sha1_update(&ctx, data, len);
+    sha1_final(&ctx, digest);
 }
