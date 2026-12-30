@@ -26,7 +26,7 @@ static inline void store_be32(uint8_t *p, uint32_t v) {
     p[3] = (uint8_t)(v);
 }
 
-static inline uint64_t load_be6(const uint8_t *p) {
+static inline uint64_t load_be64(const uint8_t *p) {
     return ((uint64_t)p[0] << 56) | 
            ((uint64_t)p[1] << 48) | 
            ((uint64_t)p[2] << 40) | 
