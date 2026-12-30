@@ -25,7 +25,13 @@ static const uint64_t K512[80] = {
 };
 
 static void sha512_compress(sha512_ctx *ctx, const uint8_t block[128]) {
-
+    uint64_t w[80];
+    for (int i = 0; i < 16; ++i) w[i] = load_be64(block + i * 8);
+    for (int i = 16; i < 80; ++i) {
+        uint64_t s0 = rotr64(w[i - 15], 1) ^ rotr64(w[i - 15], 8) ^ (w[i - 15] >> 7);
+        uint64_t s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^ (w[i - 2] >> 6);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
 }
 
 void sha512_init(sha512_ctx *ctx){
