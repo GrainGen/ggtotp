@@ -1,7 +1,7 @@
 #include "sha384.h"
 #include <string.h>
 
-static const uint64_t K512[80] = {
+static const uint64_t K384[80] = {
     0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL, 0xe9b5dba58189dbbcULL,
     0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL, 0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL,
     0xd807aa98a3030242ULL, 0x12835b0145706fbeULL, 0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL,
@@ -25,21 +25,114 @@ static const uint64_t K512[80] = {
 };
 
 static void sha384_compress(sha384_ctx *ctx, const uint8_t block[128]) {
+    uint64_t w[80];
+    for (int i = 0; i < 16; ++i) w[i] = load_be64(block + i * 8);
+    for (int i = 16; i < 80; ++i) {
+        uint64_t s0 = rotr64(w[i - 15], 1) ^ rotr64(w[i - 15], 8) ^ (w[i - 15] >> 7);
+        uint64_t s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^ (w[i - 2] >> 6);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
 
+    uint64_t a = ctx->state[0];
+    uint64_t b = ctx->state[1];
+    uint64_t c = ctx->state[2];
+    uint64_t d = ctx->state[3];
+    uint64_t e = ctx->state[4];
+    uint64_t f = ctx->state[5];
+    uint64_t g = ctx->state[6];
+    uint64_t h = ctx->state[7];
+
+    for (int i = 0; i < 80; ++i) {
+        uint64_t S1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
+        uint64_t ch = (e & f) ^ (~e & g);
+        uint64_t t1 = h + S1 + ch + K384[i] + w[i];
+        uint64_t S0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
+        uint64_t maj = (a & b) ^ (a & c) ^ (b & c);
+        uint64_t t2 = S0 + maj;
+
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2;
+    }
+
+    ctx->state[0] += a;
+    ctx->state[1] += b;
+    ctx->state[2] += c;
+    ctx->state[3] += d;
+    ctx->state[4] += e;
+    ctx->state[5] += f;
+    ctx->state[6] += g;
+    ctx->state[7] += h;
 }
 
 void sha384_init(sha384_ctx *ctx) {
+    ctx->state[0] = 0xcbbb9d5dc1059ed8ULL;
+    ctx->state[1] = 0x629a292a367cd507ULL;
+    ctx->state[2] = 0x9159015a3070dd17ULL;
+    ctx->state[3] = 0x152fecd8f70e5939ULL;
+    ctx->state[4] = 0x67332667ffc00b31ULL;
+    ctx->state[5] = 0x8eb44a8768581511ULL;
+    ctx->state[6] = 0xdb0c2e0d64f98fa7ULL;
+    ctx->state[7] = 0x47b5481dbefa4fa4ULL;
 
+    ctx->bitlen_hi = 0;
+    ctx->bitlen_lo = 0;
+    ctx->buflen = 0;
 }
 
 void sha384_update(sha384_ctx *ctx, const uint8_t *data, size_t len) {
+    uint64_t bits = (uint64_t)len * 8;
+    uint64_t old = ctx->bitlen_lo;
+    ctx->bitlen_lo += bits;
+    if (ctx->bitlen_lo < old) ctx->bitlen_hi++;
 
+    while (len > 0) {
+        size_t take = 128 - ctx->buflen;
+        if (take > len) take = len;
+        memcpy(ctx->buffer + ctx->buflen, data, take);
+        ctx->buflen += take;
+        data += take;
+        len -= take;
+        if (ctx->buflen == 128) {
+            sha384_compress(ctx, ctx->buffer);
+            ctx->buflen = 0;
+        }
+    }
 }
 
-void sha384_final(sha384_ctx *ctx, uint8_t *out) {
+void sha384_final(sha384_ctx *ctx, uint8_t out[SHA384_DIGEST_SIZE]) {
+    uint64_t hi = ctx->bitlen_hi;
+    uint64_t lo = ctx->bitlen_lo;
+    uint8_t pad = 0x80;
+    sha384_update(ctx, &pad, 1);
+    ctx->bitlen_hi = hi;
+    ctx->bitlen_lo = lo;
 
+    uint8_t zero = 0;
+    while (ctx->buflen != 112) {
+        sha384_update(ctx, &zero, 1);
+        ctx->bitlen_hi = hi;
+        ctx->bitlen_lo = lo;
+    }
+
+    uint8_t lenbuf[16];
+    store_be64(lenbuf, hi);
+    store_be64(lenbuf + 8, lo);
+    memcpy(ctx->buffer + 112, lenbuf, 16);
+    sha384_compress(ctx, ctx->buffer);
+
+    for (int i = 0; i < 6; ++i)
+        store_be64(out + i * 8, ctx->state[i]);
 }
 
 void sha384(const uint8_t *data, size_t len, uint8_t *out) {
-
+    sha384_ctx ctx;
+    sha384_init(&ctx);
+    sha384_update(&ctx, data, len);
+    sha384_final(&ctx, out);
 }
