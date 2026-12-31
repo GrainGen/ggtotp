@@ -13,6 +13,8 @@ add_library(ggtotp_crypto STATIC
     src/sha256.c
     src/sha384.c
     src/sha512.c
+    src/sha512_224.c
+    src/sha512_256.c
 )
 
 target_include_directories(ggtotp_crypto

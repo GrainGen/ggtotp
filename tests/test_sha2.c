@@ -2,6 +2,8 @@
 #include "sha256.h"
 #include "sha384.h"
 #include "sha512.h"
+#include "sha512_224.h"
+#include "sha512_256.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -46,6 +48,24 @@ static void check512(const char *msg, size_t len, const char *expect) {
     printf("sha512  %-50s %s %s\n", msg[0] ? msg : "(empty)", hex, strcmp(hex, expect) == 0 ? "OK": "FAIL");
 }
 
+static void check512_224(const char *msg, size_t len, const char *expect) {
+    uint8_t d[SHA512_224_DIGEST_SIZE];
+    char hex[SHA512_224_DIGEST_SIZE * 2 + 1];
+    sha512_224((const uint8_t *)msg, len, d);
+    for (int i = 0; i < SHA512_224_DIGEST_SIZE; ++i)
+        sprintf(hex + i * 2, "%02x", d[i]);
+    printf("sha512/224  %-50s %s %s\n", msg[0] ? msg : "(empty)", hex, strcmp(hex, expect) == 0 ? "OK" : "FAIL");
+}
+
+static void check512_256(const char *msg, size_t len, const char *expect) {
+    uint8_t d[SHA512_256_DIGEST_SIZE];
+    char hex[SHA512_256_DIGEST_SIZE * 2 + 1];
+    sha512_256((const uint8_t *)msg, len, d);
+    for (int i = 0; i < SHA512_256_DIGEST_SIZE; ++i)
+        sprintf(hex + i * 2, "%02x", d[i]);
+    printf("sha512/256  %-50s %s %s\n", msg[0] ? msg : "(empty)", hex, strcmp(hex, expect) == 0 ? "OK" : "FAIL");
+}
+
 int main(void) {
     const char *m1 = "abc";
     const char *m2 = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
@@ -84,6 +104,15 @@ int main(void) {
              "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce"
              "47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e");
 
+    check512_224("abc", 3,
+                 "4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa");
+    check512_224("", 0,
+                 "6ed0dd02806fa89e25de060c19d3ac86cabb87d6a0ddd05c333b84f4");
+
+    check512_256("abc", 3,
+                 "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23");
+    check512_256("", 0,
+                 "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a");
     return 0;
 }
 
