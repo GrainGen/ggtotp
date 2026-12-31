@@ -8,13 +8,13 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(ggtotp_crypto STATIC
-    src/sha1.c
-    src/sha224.c
-    src/sha256.c
-    src/sha384.c
-    src/sha512.c
-    src/sha512_224.c
-    src/sha512_256.c
+    src/sha/sha1.c
+    src/sha/sha224.c
+    src/sha/sha256.c
+    src/sha/sha384.c
+    src/sha/sha512.c
+    src/sha/sha512_224.c
+    src/sha/sha512_256.c
 )
 
 target_include_directories(ggtotp_crypto
