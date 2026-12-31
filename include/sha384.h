@@ -7,7 +7,7 @@
 #define SHA384_BLOCK_SIZE 128
 
 typedef struct {
-    uint32_t state[8];
+    uint64_t state[8];
     uint64_t bitlen_hi;
     uint64_t bitlen_lo;
     uint8_t buffer[SHA384_BLOCK_SIZE];
