@@ -9,6 +9,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(ggtotp_crypto STATIC
     src/sha1.c
+    src/sha224.c
+    src/sha256.c
+    src/sha384.c
+    src/sha512.c
 )
 
 target_include_directories(ggtotp_crypto
