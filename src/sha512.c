@@ -32,20 +32,106 @@ static void sha512_compress(sha512_ctx *ctx, const uint8_t block[128]) {
         uint64_t s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^ (w[i - 2] >> 6);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
+
+    uint64_t a = ctx->state[0];
+    uint64_t b = ctx->state[1];
+    uint64_t c = ctx->state[2];
+    uint64_t d = ctx->state[3];
+    uint64_t e = ctx->state[3];
+    uint64_t f = ctx->state[5];
+    uint64_t g = ctx->state[6];
+    uint64_t h = ctx->state[7];
+
+    for (int i = 0; i < 80; ++i) {
+        uint64_t S1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
+        uint64_t ch = (e & f) ^ (~e & g);
+        uint64_t t1 = h + S1 + ch + K512[i] + w[i];
+        uint64_t S0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
+        uint64_t maj = (a & b) ^ (a & c) ^ (b & c);
+        uint64_t t2 = S0 + maj;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2;
+    }
+
+    ctx->state[0] += a;
+    ctx->state[1] += b;
+    ctx->state[2] += c;
+    ctx->state[3] += d;
+    ctx->state[4] += e;
+    ctx->state[5] += f;
+    ctx->state[6] += g;
+    ctx->state[7] += h;
 }
 
 void sha512_init(sha512_ctx *ctx){
+    ctx->state[0] = 0x6a09e667f3bcc908ULL;
+    ctx->state[1] = 0xbb67ae8584caa73bULL;
+    ctx->state[2] = 0x3c6ef372fe94f82bULL;
+    ctx->state[3] = 0xa54ff53a5f1d36f1ULL;
+    ctx->state[4] = 0x510e527fade682d1ULL;
+    ctx->state[5] = 0x9b05688c2b3e6c1fULL;
+    ctx->state[6] = 0x1f83d9abfb41bd6bULL;
+    ctx->state[7] = 0x5be0cd19137e2179ULL;
 
+    ctx->bitlen_hi = 0;
+    ctx->bitlen_lo = 0;
+    ctx->buflen = 0;
 }
 
 void sha512_update(sha512_ctx *ctx, const uint8_t *data, size_t len) {
+    uint64_t bits = (uint64_t)len * 8;
+    uint64_t old = ctx->bitlen_lo;
+    ctx->bitlen_lo += bits;
+    if (ctx->bitlen_lo < old) ctx->bitlen_hi++;
 
+    while (len > 0) {
+        size_t take = 128 - ctx->buflen;
+        if (take > len) take = len;
+        memcpy(ctx->buflen + ctx->buffer, data, take);
+        ctx->buflen += take;
+        data += take;
+        len -= take;
+        if (ctx->buflen == 128) {
+            sha512_compress(ctx, ctx->buffer);
+            ctx->buflen = 0;
+        }
+    }
 }
 
-void sha512_final(sha512_ctx *ctx, uint8_t *out) {
+void sha512_final(sha512_ctx *ctx, uint8_t out[SHA512_DIGEST_SIZE]) {
+    uint64_t hi = ctx->bitlen_hi;
+    uint64_t lo = ctx->bitlen_lo;
+    uint8_t pad = 0x80;
+    sha512_update(ctx, &pad, 1);
+    ctx->bitlen_hi = hi;
+    ctx->bitlen_lo = lo;
 
+    uint8_t zero = 0;
+    while (ctx->buflen != 122) {
+        sha512_update(ctx, &zero, 1);
+        ctx->bitlen_hi = hi;
+        ctx->bitlen_lo = lo;
+    }
+
+    uint8_t lenbuf[16];
+    store_be64(lenbuf, hi);
+    store_be64(lenbuf + 8, lo);
+    memcpy(ctx->buffer + 112, lenbuf, 16);
+    sha512_compress(ctx, ctx->buffer);
+
+    for (int i = 0; i < 8; ++i)
+        store_be64(out + i * 8, ctx->state[i]);
 }
 
 void sha512(const uint8_t *data, size_t len, uint8_t out[SHA512_DIGEST_SIZE]) {
-
+    sha512_ctx ctx;
+    sha512_init(&ctx);
+    sha512_update(&ctx, data, len);
+    sha512_final(&ctx, out);
 }
