@@ -19,7 +19,7 @@ add_library(ggtotp_crypto STATIC
 
 target_include_directories(ggtotp_crypto
     PUBLIC
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/include/sha/
 )
 
 add_executable(ggtotp
